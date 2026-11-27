@@ -1510,19 +1510,24 @@ draw_status
         ldy #>txt_level
         ldx #15
         jsr print
-        ldx screen_no
-        lda scr_level, x
+        ldy screen_no           ; Anzeige "LEVEL 3/2": Level / Bildschirm im Level
+        ldx #21
+        lda scr_level, y
         cmp #10
         bcc +
         sbc #10
-        ldx #$f1                ; Zehnerstelle "1"
-        stx SCREEN + 21
-        ora #$f0
-        sta SCREEN + 22
-        bne ++
+        pha
+        lda #$f1                ; Zehnerstelle "1"
+        sta SCREEN, x
+        inx
+        pla
 +       ora #$f0
-        sta SCREEN + 21
-++
+        sta SCREEN, x
+        lda #$ef                ; "/"
+        sta SCREEN + 1, x
+        lda scr_sub, y
+        ora #$f0
+        sta SCREEN + 2, x
         lda #<txt_lives
         ldy #>txt_lives
         ldx #31

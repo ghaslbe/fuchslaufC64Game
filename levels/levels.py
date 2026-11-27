@@ -152,14 +152,14 @@ LEVELS = [
             "                    ",
             "     c       c      ",
             "                    ",
-            "       g            ",
+            "       f            ",
             "                    ",
             "               f    ",
             "    *     *      *  ",
             "                    ",
             "    BB    BB    BB  ",
             "                    ",
-            "==~~~~~~~~~~~j~~~~==",
+            "==~~~~~~~~~~~~~~~~==",
             "##wwwwwwwwwwwwwwww##",
         ],
         [
@@ -288,7 +288,7 @@ LEVELS = [
             "     c       c      ",
             "                    ",
             "                    ",
-            "  +*          f     ",
+            "  +*          g     ",
             " ---                ",
             "                    ",
             "      ---     **    ",
@@ -420,9 +420,9 @@ LEVELS = [
         ],
         [
             "                    ",
-            "   c         c      ",
+            "   c  g      c      ",
             "                    ",
-            "      g             ",
+            "                    ",
             "                    ",
             "             f      ",
             "    *     *     *   ",
@@ -698,7 +698,7 @@ def write_title():
 def main():
     write_title()
     sizes = tile_sizes()
-    compiled, last, level_no = [], [], []
+    compiled, last, level_no, sub = [], [], [], []
     for number, level in enumerate(LEVELS, start=1):
         for i, lines in enumerate(level):
             screen = compile_screen(f"{number}.{i + 1}", lines, sizes)
@@ -706,6 +706,7 @@ def main():
                 raise SystemExit(f"Level {number}: erster Bildschirm braucht einen Startpunkt P")
             compiled.append(screen)
             last.append(1 if i == len(level) - 1 else 0)
+            sub.append(i + 1)
             level_no.append(number)
         if not any("F" in line for line in level[-1]):
             raise SystemExit(f"Level {number}: letzter Bildschirm braucht eine Zielfahne F")
@@ -716,6 +717,7 @@ def main():
         f.write(f"LEVEL_PAGES = {(len(compiled) * COLS * ROWS + 255) // 256}\n")
         f.write("scr_last  !byte " + ", ".join(str(v) for v in last) + "    ; 1 = letzter Bildschirm des Levels\n")
         f.write("scr_level !byte " + ", ".join(str(v) for v in level_no) + "\n")
+        f.write("scr_sub   !byte " + ", ".join(str(v) for v in sub) + "    ; Bildschirm innerhalb des Levels\n")
         f.write("scr_sky   !byte " + ", ".join(str(SKY[v - 1][0]) for v in level_no) + "\n")
         f.write("scr_text  !byte " + ", ".join(str(SKY[v - 1][1]) for v in level_no) + "\n")
         f.write("start_xlo !byte " + ", ".join(str(x & 255) for x, _ in starts) + "\n")
