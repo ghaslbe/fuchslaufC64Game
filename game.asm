@@ -101,6 +101,12 @@ xscr    = $69                   ; Titelbild: Feinverschiebung 0-7
 strip_ptr = $6a                 ; Titelbild: naechste Spalte der Landschaft (Zeichen)
 stripc_ptr = $6c                ; ... und ihre Farben
 strip_col = $6e
+e_timer = $70                   ; je Figur: laeuft mit (Frosch-Huepfer, Fisch-Sprung)
+riding  = $73                   ; Nummer der Plattform, auf der der Fuchs steht ($ff = keine)
+e_dx    = $74                   ; letzte Bewegung einer Figur: 0, 1 oder $ff (-1)
+xexp    = $75                   ; Sprites, die doppelt breit gezeigt werden (Plattformen)
+ptmp    = $76
+gem_cnt = $77
 e_type  = $40                   ; je 3 Gegner
 e_x     = $43                   ; x in 2-Pixel-Schritten ...
 e_sub   = $46                   ; ... plus 0/1 Pixel
@@ -425,8 +431,14 @@ solid_at
         jsr tile_at
         tax
         lda tt_flags, x
+        and #FL_HALF
+        beq +
+        lda chk_y               ; halber Stein: nur die obere Haelfte der Kachel ist fest
+        and #8                  ; (Kachelzeilen beginnen bei y = 8, 24, 40 ...)
+        beq ++
++       lda tt_flags, x
         and #FL_SOLID
-        rts
+++      rts
 
 ; Prueft die senkrechte Kante bei chk_x in drei Hoehen des Fuchses
 check_column
@@ -462,6 +474,8 @@ set_chk_x
 ; ============================================================================
 !zone player
 player_move
+        lda #$ff                ; steht (noch) auf keiner Plattform
+        sta riding
         ; ---- Springen
         lda input
         and #IN_JUMP
@@ -620,11 +634,13 @@ player_move
         jsr set_chk_x
         jsr solid_at
         bne .land
+        jsr plat_land           ; keine Kachel - aber vielleicht eine bewegliche Plattform?
+        bne +
         lda #0
         sta on_ground
         lda ny
         sta py
-        rts
++       rts
 .land   lda chk_y               ; auf die Oberkante der Kachel setzen
         sec
         sbc #8
@@ -703,7 +719,18 @@ check_tiles
         lda #TT_EMPTY
         sta (mapptr), y
         jsr draw_tile
-        ldx #SFX_STAR
+        lda flags_tmp
+        and #FL_GEM
+        beq .one
+        ldx #SFX_BONUS          ; Juwel: zaehlt fuenf Sterne
+        jsr sfx
+        lda #5
+        sta gem_cnt
+-       jsr add_star
+        dec gem_cnt
+        bne -
+        beq +
+.one    ldx #SFX_STAR
         jsr sfx
         jsr add_star        ; erst der Stern-, dann (falls faellig) das Extra-Leben-Signal
 +       lda flags_tmp
@@ -752,57 +779,54 @@ add_star
 
 ; ============================================================================
 !zone enemies
+; Figurentypen (wie in levels/levels.py)
+T_SLIME = 1                     ; laeuft langsam, man kann draufspringen
+T_SPIKY = 2                     ; laeuft langsam, tut immer weh
+T_BAT = 3                       ; fliegt hin und her, man kann draufspringen
+T_BEETLE = 4                    ; laeuft schnell, man kann draufspringen
+T_FROG = 5                      ; huepft hin und her, man kann draufspringen
+T_FISH = 6                      ; springt aus dem Wasser, tut immer weh
+T_GHOST = 7                     ; schwebt auf und ab, tut immer weh
+T_PLATFORM = 8                  ; bewegliches Brett zum Mitfahren
+FROG_AIR = 28                   ; Bilder in der Luft (von 64 pro Huepf-Runde)
+FISH_AIR = 48                   ; Bilder ueber Wasser (von 128 pro Runde)
+
 update_enemies
         ldx #2
 .loop   lda e_type, x
-        beq .next
-        lda e_state, x
+        bne +
+        jmp .next
++       lda e_state, x
         beq .alive
         dec e_state, x          ; getroffen: kurz liegen/fallen, dann weg
         bne +
         lda #0
         sta e_type, x
 +       lda e_type, x
-        cmp #3
-        bne .next
+        cmp #T_BAT
+        bne +
         lda e_y, x
         clc
         adc #3
         sta e_y, x
-        jmp .next
-.alive  lda e_type, x
-        cmp #3
-        beq .move               ; Fledermaus: jedes Bild 1 Pixel
-        lda frame
++       jmp .next
+.alive  inc e_timer, x
+        ldy e_type, x
+        lda behave_lo - 1, y
+        sta ptr
+        lda behave_hi - 1, y
+        sta ptr + 1
+        jmp (ptr)
+
+.slow   lda frame               ; Schleim, Stachler: jedes zweite Bild 1 Pixel
         and #1
-        bne .moved              ; Laeufer: jedes zweite Bild
-.move   lda e_dir, x
-        bne .left
-        lda e_sub, x
-        eor #1
-        sta e_sub, x
-        bne +
-        inc e_x, x
-+       lda e_x, x
-        cmp e_max, x
-        bcc .moved
-        lda #1
-        sta e_dir, x
-        bne .moved
-.left   lda e_sub, x
-        eor #1
-        sta e_sub, x
-        beq +
-        dec e_x, x
-+       lda e_min, x
-        cmp e_x, x
-        bcc .moved
-        lda #0
-        sta e_dir, x
-.moved  lda e_type, x
-        cmp #3
-        bne .next
-        lda frame               ; Fledermaus schwingt auf und ab
+        beq .fast
+        jmp .next
+.fast   jsr walk                ; Kaefer: jedes Bild 1 Pixel
+        jmp .next
+
+.bat    jsr walk
+        lda frame               ; schwingt dabei auf und ab
         lsr
         lsr
         and #15
@@ -811,8 +835,112 @@ update_enemies
         clc
         adc e_base, x
         sta e_y, x
+        jmp .next
+
+.frog   lda e_timer, x          ; huepft in Runden von 64 Bildern
+        and #63
+        cmp #FROG_AIR
+        bcs +
+        tay
+        lda e_base, x
+        sec
+        sbc hop_tab, y
+        sta e_y, x
+        jsr walk                ; bewegt sich nur in der Luft
+        jmp .next
++       lda e_base, x
+        sta e_y, x
+        jmp .next
+
+.fish   lda e_timer, x          ; springt in Runden von 128 Bildern
+        and #127
+        cmp #FISH_AIR
+        bcs .next               ; dazwischen unter Wasser (unsichtbar)
+        tay
+        lda e_base, x
+        sec
+        sbc fish_tab, y
+        sta e_y, x
+        jmp .next
+
+.ghost  lda frame               ; schwebt 32 Pixel auf und ab
+        lsr
+        and #63
+        cmp #32
+        bcc +
+        eor #63
++       clc
+        adc e_base, x
+        sta e_y, x
+        jmp .next
+
+.plat   jsr walk
+        cpx riding              ; steht der Fuchs drauf? dann faehrt er mit
+        bne .next
+        lda e_dx
+        beq .next
+        bmi +
+        inc px_lo
+        bne .next
+        inc px_hi
+        bne .next
++       lda px_lo
+        bne +
+        lda px_hi
+        beq .next               ; schon am linken Bildrand
+        dec px_hi
++       dec px_lo
+
 .next   dex
-        bpl .loop
+        bmi +
+        jmp .loop
++       rts
+
+behave_lo !byte <.slow, <.slow, <.bat, <.fast, <.frog, <.fish, <.ghost, <.plat
+behave_hi !byte >.slow, >.slow, >.bat, >.fast, >.frog, >.fish, >.ghost, >.plat
+
+; Figur X einen Pixel in ihrer Richtung bewegen, an den Grenzen umkehren.
+; e_dx merkt sich die Bewegung (fuer das Mitfahren auf Plattformen).
+walk    lda e_dir, x
+        bne .wleft
+        lda #1
+        sta e_dx
+        lda e_sub, x
+        eor #1
+        sta e_sub, x
+        bne +
+        inc e_x, x
++       lda e_x, x
+        cmp e_max, x
+        bcc +
+        lda #1
+        sta e_dir, x
++       rts
+.wleft  lda #$ff
+        sta e_dx
+        lda e_sub, x
+        eor #1
+        sta e_sub, x
+        beq +
+        dec e_x, x
++       lda e_min, x
+        cmp e_x, x
+        bcc +
+        lda #0
+        sta e_dir, x
++       rts
+
+; Ist Figur X gerade ein abgetauchter Fisch? Dann Z-Flag geloescht (bne).
+hidden  lda e_type, x
+        cmp #T_FISH
+        bne +
+        lda e_timer, x
+        and #127
+        cmp #FISH_AIR
+        bcc +
+        lda #1
+        rts
++       lda #0
         rts
 
 collide_enemies
@@ -824,7 +952,11 @@ collide_enemies
         ldx #2
 .cloop  lda e_type, x
         beq .cnext
+        cmp #T_PLATFORM
+        beq .cnext
         lda e_state, x
+        bne .cnext
+        jsr hidden
         bne .cnext
         sec
         lda e_x, x
@@ -843,9 +975,9 @@ collide_enemies
 +       cmp #15
         bcs .cnext
         ; Beruehrung: von oben draufgesprungen?
-        lda e_type, x
-        cmp #2
-        beq .hurt               ; Stachler tut immer weh
+        ldy e_type, x
+        lda stompable, y
+        beq .hurt
         lda on_ground
         bne .hurt
         lda vy_hi
@@ -868,35 +1000,121 @@ collide_enemies
         bpl .cloop
         rts
 
-; A = Sprite-Block (Kontur) fuer Gegner X
+; Landet der fallende Fuchs (neue Hoehe ny) auf einer Plattform?
+; Wenn ja: Fuchs draufsetzen, riding merken, Z-Flag geloescht (bne).
+plat_land
+        lda px_hi
+        lsr
+        lda px_lo
+        ror
+        sta phalf
+        ldx #2
+.pl     lda e_type, x
+        cmp #T_PLATFORM
+        bne .pn
+        lda e_y, x
+        clc
+        adc #PLAT_SURF
+        sta ptmp                ; Oberkante des Bretts
+        lda ny
+        clc
+        adc #BOX_H
+        sec
+        sbc ptmp
+        cmp #8                  ; Fuesse hoechstens 7 Pixel unter der Oberkante
+        bcs .pn
+        lda phalf               ; waagerecht: Fuesse ueber dem 48 Pixel breiten Brett?
+        clc
+        adc #9
+        cmp e_x, x
+        bcc .pn
+        beq .pn
+        lda e_x, x
+        clc
+        adc #21
+        cmp phalf
+        bcc .pn
+        lda ptmp
+        sec
+        sbc #BOX_H
+        sta py
+        lda #0
+        sta vy_lo
+        sta vy_hi
+        sta py_frac
+        lda #1
+        sta on_ground
+        stx riding
+        rts                     ; A = 1
+.pn     dex
+        bpl .pl
+        lda #0
+        rts
+
+; A = Sprite-Block (Kontur) fuer Figur X
 enemy_block
-        lda frame
+        lda frame               ; normale Animation: zwei Phasen im Wechsel
         lsr
         lsr
         lsr
         and #1
         sta tmp
         ldy e_type, x
-        cpy #2
+        cpy #T_SLIME
         bne +
-        lda e_dir, x
+        lda e_state, x          ; getroffener Schleim bleibt platt
+        beq .eb
+        lda #1
+        sta tmp
+        bne .eb
++       cpy #T_FROG
+        bne +
+        lda #0                  ; Frosch: sitzend oder im Sprung
+        sta tmp
+        lda e_timer, x
+        and #63
+        cmp #FROG_AIR
+        bcs .eb
+        inc tmp
+        bne .eb
++       cpy #T_FISH
+        bne .eb
+        lda #0                  ; Fisch: Kopf oben beim Steigen, unten beim Fallen
+        sta tmp
+        lda e_timer, x
+        and #127
+        cmp #FISH_AIR / 2
+        bcc .eb
+        inc tmp
+.eb     lda e_dir, x
         asl
         ora tmp
+        clc
+        adc eb_off, y
         tay
-        lda spiky_frames, y
+        lda eb_frames, y
         rts
-+       cpy #3
-        bne +
-        ldy tmp
-        lda bat_frames, y
-        rts
-+       lda e_state, x
-        beq +
-        lda #SPR_SLIME_2
-        rts
-+       ldy tmp
-        lda slime_frames, y
-        rts
+
+; je Typ vier Bloecke: rechts Phase 1/2, links Phase 1/2
+eb_off  !byte 0, 0, 4, 8, 12, 16, 20, 24, 28
+eb_frames
+        !byte SPR_SLIME_1, SPR_SLIME_2, SPR_SLIME_1, SPR_SLIME_2
+        !byte SPR_SPIKY_1_R, SPR_SPIKY_2_R, SPR_SPIKY_1_L, SPR_SPIKY_2_L
+        !byte SPR_BAT_1, SPR_BAT_2, SPR_BAT_1, SPR_BAT_2
+        !byte SPR_BEETLE_1_R, SPR_BEETLE_2_R, SPR_BEETLE_1_L, SPR_BEETLE_2_L
+        !byte SPR_FROG_SIT_R, SPR_FROG_JUMP_R, SPR_FROG_SIT_L, SPR_FROG_JUMP_L
+        !byte SPR_FISH_UP, SPR_FISH_DOWN, SPR_FISH_UP, SPR_FISH_DOWN
+        !byte SPR_GHOST_1, SPR_GHOST_2, SPR_GHOST_1, SPR_GHOST_2
+        !byte SPR_PLATFORM, SPR_PLATFORM, SPR_PLATFORM, SPR_PLATFORM
+enemy_colours   !byte 0, COL_SLIME, COL_SPIKY, COL_BAT, COL_BEETLE, COL_FROG, COL_FISH, COL_GHOST, COL_PLATFORM
+stompable       !byte 0, 1, 0, 1, 1, 1, 0, 0, 0
+hop_tab         ; Hoehe des Frosches waehrend eines Huepfers
+        !byte 0, 3, 7, 9, 12, 14, 17, 18, 20, 21, 22, 23, 24, 24, 24, 24
+        !byte 23, 22, 21, 20, 18, 17, 14, 12, 9, 7, 3, 0
+fish_tab        ; Hoehe des Fisches waehrend eines Sprungs
+        !byte 0, 5, 9, 13, 17, 21, 25, 28, 32, 35, 38, 40, 43, 45, 47, 49
+        !byte 50, 52, 53, 54, 55, 55, 56, 56, 56, 56, 55, 55, 54, 53, 52, 50
+        !byte 49, 47, 45, 43, 40, 38, 35, 32, 28, 25, 21, 17, 13, 9, 5, 0
 
 ; ============================================================================
 !zone sprites
@@ -950,10 +1168,14 @@ update_sprites
         sta $d001
         sta $d003
 
-        ; ---- Gegner: Sprites 2/3, 4/5, 6/7
+        ; ---- Figuren: Sprites 2/3, 4/5, 6/7
+        lda #0
+        sta xexp
         ldx #2
 .loop   lda e_type, x
         beq .next
+        jsr hidden              ; abgetauchter Fisch: nicht zeigen
+        bne .next
         txa
         asl
         tay                     ; Y = 2 * Gegner
@@ -993,7 +1215,13 @@ update_sprites
         lda pair_mask, x
         ora enable
         sta enable
-        lda xhi
+        lda e_type, x
+        cmp #T_PLATFORM         ; Plattformen werden doppelt breit gezeigt
+        bne +
+        lda pair_mask, x
+        ora xexp
+        sta xexp
++       lda xhi
         beq .next
         lda pair_mask, x
         ora msb
@@ -1002,6 +1230,8 @@ update_sprites
         bpl .loop
         lda msb
         sta $d010
+        lda xexp
+        sta $d01d
         lda enable
         sta $d015
         rts
@@ -1044,7 +1274,22 @@ animate
         iny
         cpy #32
         bne -
-.done   rts
+.done   lda frame               ; Juwelen funkeln
+        and #15
+        cmp #8
+        bne +
+        lda frame
+        and #%00010000
+        asl
+        tax
+        ldy #0
+-       lda anim_gem, x
+        sta CHARSET + ANIM_GEM_CHAR * 8, y
+        inx
+        iny
+        cpy #32
+        bne -
++       rts
 
 ; ============================================================================
 !zone screen
@@ -1135,6 +1380,8 @@ enter_screen
         sta e_sub, x
         sta e_dir, x
         sta e_state, x
+        lda stagger, x          ; Fische springen nicht alle gleichzeitig
+        sta e_timer, x
         inx
         cpx #3
         bne .enemy
@@ -2064,11 +2311,8 @@ drum_snare !byte $81, $60, $81, $48, $81, $38, $81, $28, 0
 fox_frames
         !byte SPR_FOX_WALK1_R, SPR_FOX_WALK2_R, SPR_FOX_IDLE_R, SPR_FOX_JUMP_R
         !byte SPR_FOX_WALK1_L, SPR_FOX_WALK2_L, SPR_FOX_IDLE_L, SPR_FOX_JUMP_L
-slime_frames    !byte SPR_SLIME_1, SPR_SLIME_2
-spiky_frames    !byte SPR_SPIKY_1_R, SPR_SPIKY_2_R, SPR_SPIKY_1_L, SPR_SPIKY_2_L
-bat_frames      !byte SPR_BAT_1, SPR_BAT_2
-enemy_colours   !byte 0, COL_SLIME, COL_SPIKY, COL_BAT
 pair_mask       !byte %00001100, %00110000, %11000000
+stagger         !byte 0, 45, 90
 sine            !byte 0, 2, 4, 5, 6, 5, 4, 2, 0, 254, 252, 251, 250, 251, 252, 254
 mul20           !byte 0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220
 row_lo

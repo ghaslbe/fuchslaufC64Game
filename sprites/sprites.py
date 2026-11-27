@@ -36,7 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "ai", "raw")
 
 BLACK, WHITE, RED, CYAN, PURPLE, GREEN, BLUE, YELLOW, ORANGE, BROWN = range(10)
-LIGHT_BLUE = 14
+LIGHT_RED, LIGHT_GREEN, LIGHT_BLUE = 10, 13, 14
 
 SPR_OUTLINE, SPR_MC1, SPR_MC2 = BLACK, WHITE, YELLOW
 CHR_BG, CHR_MC1, CHR_MC2 = LIGHT_BLUE, BROWN, BLACK
@@ -54,7 +54,16 @@ FIGURES = [
     ("slime", "slime_sheet_c", GREEN, "bottom", ["1", "2"], None),
     ("spiky", None, RED, "bottom", ["1", "2"], "l"),      # gezeichnet: spiky_frame()
     ("bat", "bat_sheet_b", PURPLE, "center", ["1", "2"], None),
+    ("beetle", "beetle_sheet_b", BLUE, "bottom", ["1", "2"], "l"),
+    ("frog", "frog_sheet_a", LIGHT_GREEN, "bottom", ["sit", "jump"], "l"),
+    ("fish", None, LIGHT_RED, "center", ["up", "down"], None),       # gezeichnet: fish_frame()
+    ("ghost", "ghost_sheet_a", WHITE, "center", ["1", "2"], None),
+    ("platform", None, ORANGE, "top", [""], None),                # gezeichnet: platform_frame()
 ]
+# Figuren, bei denen das gemeinsame Gelb nicht als Flaechenfarbe taugt (gelbgruener Frosch)
+NO_YELLOW = {"frog"}
+# Figuren ohne gelbes Glanzlicht
+NO_HIGHLIGHT = {"ghost"}
 
 
 # Der Stachler (Igel) ist direkt in C64-Aufloesung gezeichnet, weil feine Stacheln
@@ -95,29 +104,81 @@ SPIKY_DETAILS = (
 )
 
 
-def spiky_frame(phase):
-    """Liefert (Kontur 24 x 21, Farben 12 x 21) wie convert.to_overlay()."""
-    multi = SPIKY_COLOURS + SPIKY_FEET[phase]
+def drawn_frame(multi, details, shade_from=None):
+    """Macht aus gezeichneten Farben und Detailpixeln ein Sprite-Paar:
+    Kontur aussen herum, optional Schatten-Punktraster ab Zeile shade_from.
+    Liefert (Kontur 24 x 21, Farben 12 x 21) wie convert.to_overlay()."""
+    multi = multi + ["." * 12] * (21 - len(multi))
     solid = [[multi[y][x // 2] != "." for x in range(24)] for y in range(21)]
 
     def inside(x, y):
         return 0 <= x < 24 and 0 <= y < 21 and solid[y][x]
 
-    black = set(SPIKY_DETAILS)
+    black = set(details)
     for y in range(21):
         for x in range(24):
             if not solid[y][x] and any(inside(x + ax, y + ay) for ax, ay in convert.NEIGHBOURS):
                 black.add((x, y))                         # Kontur aussen um die Figur
             elif solid[y][x] and x in (0, 23):
                 black.add((x, y))                         # am Sprite-Rand: Kontur innen
-            elif multi[y][x // 2] == "o" and y >= 17 and (x + y) % 2 == 0:
-                black.add((x, y))                         # Schatten unten/hinten als Punktraster
+            elif shade_from is not None and multi[y][x // 2] == "o" and y >= shade_from and (x + y) % 2 == 0:
+                black.add((x, y))                         # Schatten als Punktraster
     hires = ["".join("#" if (x, y) in black else "." for x in range(24)) for y in range(21)]
     return hires, multi
 
 
+def spiky_frame(phase):
+    return drawn_frame(SPIKY_COLOURS + SPIKY_FEET[phase], SPIKY_DETAILS, shade_from=17)
+
+
+# Bewegliche Plattform: ein Holzbrett. Das Spiel zeigt das Sprite doppelt so breit
+# (48 Pixel); die Oberflaeche ist Zeile PLATFORM_SURFACE des Sprites.
+PLATFORM_SURFACE = 1
+PLATFORM_COLOURS = ["............", "bbbbbbbbbbbb", "bbbbbbbbbbbb", "oooooooooooo", "oooooooooooo", "oooooooooooo"]
+PLATFORM_DETAILS = ([(x, y) for x in (7, 15) for y in range(1, 6)]          # Fugen zwischen den Brettern
+                    + [(3, 3), (11, 3), (19, 3)]                           # Naegel
+                    + [(x, 5) for x in range(1, 23, 2)])                   # dunkle Unterkante
+
+
+# Springender Fisch, Kopf nach oben; fuer den Rueckweg wird er umgedreht.
+FISH_COLOURS = rows("""
+    ............
+    .....oo.....
+    ....oooo....
+    ...oaooao...
+    ...oaooao...
+    ...oooooo...
+    ..boooooob..
+    .bboooooobb.
+    .bboooooobb.
+    ..boooooob..
+    ...oooooo...
+    ...oooooo...
+    ....oooo....
+    ....oooo....
+    .....oo.....
+    ....boob....
+    ...bbbbbb...
+    ..bbb..bbb..
+    ..bb....bb..
+""")
+FISH_DETAILS = ([(9, 4), (14, 4)]                                  # Pupillen
+                + [(10, 2), (11, 2), (12, 2), (13, 2)]             # Maul
+                + [(10, 8), (13, 8), (11, 10), (12, 12)]           # Schuppen
+                + [(4, 8), (19, 8), (8, 17), (15, 17)])            # Flossenstrahlen
+
+
+def fish_frame(phase):
+    hires, multi = drawn_frame(FISH_COLOURS, FISH_DETAILS, shade_from=None)
+    return (hires, multi) if phase == 0 else (hires[::-1], multi[::-1])
+
+
+def platform_frame(phase):
+    return drawn_frame(PLATFORM_COLOURS, PLATFORM_DETAILS)
+
+
 # Figuren, die nicht aus einer KI-Vorlage kommen, sondern gezeichnet sind
-DRAWN = {"spiky": spiky_frame}
+DRAWN = {"spiky": spiky_frame, "platform": platform_frame, "fish": fish_frame}
 
 
 def build_figures():
@@ -132,10 +193,12 @@ def build_figures():
             if len(boxes) != len(phases):
                 raise SystemExit(f"{source}: {len(boxes)} Figuren gefunden, erwartet {len(phases)}")
             scale = convert.sprite_scale(boxes)
-            made = [(phase,) + convert.to_overlay(img, mask, box, (colour, SPR_MC1, SPR_MC2), scale, align)
+            third = colour if name in NO_YELLOW else SPR_MC2
+            made = [(phase,) + convert.to_overlay(img, mask, box, (colour, SPR_MC1, third), scale, align,
+                                                  highlight=name not in NO_HIGHLIGHT)
                     for phase, box in zip(phases, boxes)]
         if facing is None:
-            frames += [(f"{name}_{p}", h, m, colour) for p, h, m in made]
+            frames += [(f"{name}_{p}".rstrip("_"), h, m, colour) for p, h, m in made]
         else:
             other = "l" if facing == "r" else "r"
             frames += [(f"{name}_{p}_{facing}", h, m, colour) for p, h, m in made]
@@ -290,6 +353,31 @@ FLAG_TOP = rows("""
 """) + [".kbk...."] * 8
 FLAG_POLE = [".kbk...."] * 16
 
+# Halber Stein: nur die obere Haelfte der Kachel ist fest - duenne Plattform,
+# unter der mehr Platz zum Springen bleibt.
+HALF_BRICK = BRICK[:8] + ["........"] * 8
+
+# Juwel: zaehlt fuenf Sterne, liegt an schwer erreichbaren Stellen. 2 Phasen (Funkeln).
+GEM_1 = rows("""
+    ........
+    ..kkkk..
+    .kcccck.
+    kcckccck
+    kckcccck
+    kkkkkkkk
+    kcccccck
+    .kcccck.
+    .kcccck.
+    ..kcck..
+    ..kcck..
+    ...kk...
+    ...kk...
+    ........
+    ........
+    ........
+""")
+GEM_2 = GEM_1[:3] + ["kccckcck", "kcccckck"] + GEM_1[5:]
+
 # Von Hand: (Name, Pixel, Zeichenfarbe oder Farbraster)
 HAND_TILES = [
     ("brick", BRICK, RED),
@@ -302,6 +390,8 @@ HAND_TILES = [
     ("star", STAR_1, YELLOW),
     ("flag_top", FLAG_TOP, RED),
     ("flag_pole", FLAG_POLE, RED),
+    ("half_brick", HALF_BRICK, RED),
+    ("gem", GEM_1, PURPLE),
     ("hill", hill(), GREEN),
 ]
 
@@ -310,10 +400,11 @@ HAND_TILES = [
 ANIMATIONS = {
     "star": [STAR_1, STAR_2, STAR_3, STAR_2],
     "water_top": [WATER_TOP_1, WATER_TOP_2],
+    "gem": [GEM_1, GEM_2],
 }
 
 # Kacheltypen des Spiels (Nummer = Position in der Liste), alle 2 x 2 Zeichen.
-FL_SOLID, FL_DEADLY, FL_STAR, FL_GOAL = 1, 2, 4, 8
+FL_SOLID, FL_DEADLY, FL_STAR, FL_GOAL, FL_HALF, FL_GEM = 1, 2, 4, 8, 16, 32
 GAME_TILES = [
     ("empty", 0),
     ("ground_top", FL_SOLID),
@@ -326,6 +417,8 @@ GAME_TILES = [
     ("star", FL_STAR),
     ("flag_top", FL_GOAL),
     ("flag_pole", FL_GOAL),
+    ("half_brick", FL_SOLID | FL_HALF),
+    ("gem", FL_STAR | FL_GEM),
 ]
 MAX_CHARS = 192          # Zeichen 192-255 sind fuer die Schrift reserviert
 
@@ -510,6 +603,7 @@ def main():
         f.write("; erzeugt von sprites.py - nicht von Hand aendern\n")
         f.write("; Jede Phase belegt 2 Bloecke: SPR_x = Kontur (hochaufgeloest), SPR_x + 1 = Farben\n")
         f.write(f"SPR_BLOCKS = {len(figures) * 2}\n")
+        f.write(f"PLAT_SURF = {PLATFORM_SURFACE}    ; Sprite-Zeile, auf der man auf der Plattform steht\n")
         f.write(f"SPR_OUTLINE = {SPR_OUTLINE}\nSPR_MC1 = {SPR_MC1}\nSPR_MC2 = {SPR_MC2}\n")
         for name, _, colour, _, _, _ in FIGURES:
             f.write(f"COL_{name.upper()} = {colour}\n")
@@ -536,6 +630,7 @@ def main():
 
         f.write("\n; ---- Kacheltypen des Spiels (2 x 2 Zeichen): tt_char0-3 / tt_col0-3 / tt_flags\n")
         f.write(f"FL_SOLID = {FL_SOLID}\nFL_DEADLY = {FL_DEADLY}\nFL_STAR = {FL_STAR}\nFL_GOAL = {FL_GOAL}\n")
+        f.write(f"FL_HALF = {FL_HALF}\nFL_GEM = {FL_GEM}\n")
         colour_of = {name: colours for name, _, colours in tiles}
         quads = []
         for number, (name, flags) in enumerate(GAME_TILES):

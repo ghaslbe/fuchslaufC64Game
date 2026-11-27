@@ -7,13 +7,24 @@ breit und 12 hoch (eine Kachel = 16 x 16 Pixel). Laeuft der Fuchs rechts aus
 dem Bild, kommt der naechste Bildschirm.
 
 Kacheln:      =  Boden mit Gras     #  Erde           B  Ziegel
+              -  halber Stein (nur die obere Haelfte ist fest - duenne Plattform)
               ?  Bonusblock         ~  Wasser (oben)  w  Wasser
-              *  Stern              F  Zielfahne      |  Fahnenmast
+              *  Stern              +  Juwel (zaehlt 5 Sterne - fuer schwer erreichbare Stellen)
+              F  Zielfahne          |  Fahnenmast
 Dekoration:   T  Baum    b  Busch    c  Wolke    h  Huegel
               (der Buchstabe markiert die linke untere Ecke)
 Figuren:      P  Startpunkt (im ersten Bildschirm jedes Levels)
-              Schleim    x  Stachler    f  Fledermaus
-              (Laeufer pendeln, soweit der Boden reicht)
+              s  Schleim     - laeuft langsam hin und her, man kann draufspringen
+              x  Stachler    - laeuft langsam, tut immer weh
+              k  Kaefer      - laeuft schnell, man kann draufspringen
+              q  Frosch      - huepft hin und her, man kann draufspringen
+              f  Fledermaus  - fliegt hin und her, man kann draufspringen
+              g  Geist       - schwebt auf und ab, tut immer weh
+              j  Fisch       - springt aus dem Wasser (auf eine Wasserkachel setzen), tut immer weh
+              (Laeufer und Frosch pendeln, soweit der Boden reicht)
+Plattform:    M ... m  bewegliches Brett, 3 Kacheln breit, pendelt zwischen den beiden
+              Marken (jeweils linke Kante). Man faehrt darauf mit.
+Hoechstens 3 Figuren/Plattformen pro Bildschirm.
 
 Aufruf: python3 levels.py   (vorher ../sprites/sprites.py laufen lassen)
 """
@@ -66,8 +77,8 @@ LEVELS = [
             "   c       c        ",
             "                    ",
             "                    ",
-            "                  F ",
-            "  ?            *  | ",
+            "               +  F ",
+            "  ?               | ",
             "                  | ",
             "          **      | ",
             "             BB BBBB",
@@ -83,12 +94,12 @@ LEVELS = [
             "  c        c     c  ",
             "                    ",
             "                    ",
-            "                    ",
+            "              +     ",
             "     ?              ",
             "             **     ",
             "                    ",
             "            BBBB    ",
-            " P  b   s        T  ",
+            " P  b   k        T  ",
             "==========~~~~~~====",
             "##########wwwwww####",
         ],
@@ -101,7 +112,7 @@ LEVELS = [
             "                    ",
             "      *    *    *   ",
             "                    ",
-            "     BB   BB   BB   ",
+            "     BB  M  m  BB   ",
             "                    ",
             "====~~~~~~~~~~~~~===",
             "####wwwwwwwwwwwww###",
@@ -133,7 +144,7 @@ LEVELS = [
             "          *         ",
             "         BBB        ",
             "     BB             ",
-            " P       x      x   ",
+            " P       x      q   ",
             "=======  ====  =====",
             "#######  ####  #####",
         ],
@@ -141,14 +152,14 @@ LEVELS = [
             "                    ",
             "     c       c      ",
             "                    ",
-            "       f            ",
+            "       g            ",
             "                    ",
             "               f    ",
             "    *     *      *  ",
             "                    ",
             "    BB    BB    BB  ",
             "                    ",
-            "==~~~~~~~~~~~~~~~~==",
+            "==~~~~~~~~~~~j~~~~==",
             "##wwwwwwwwwwwwwwww##",
         ],
         [
@@ -178,7 +189,7 @@ LEVELS = [
             "                    ",
             "            BB      ",
             "     BB             ",
-            " P     s         T  ",
+            " P     q         T  ",
             "=========  =========",
             "#########  #########",
         ],
@@ -192,7 +203,7 @@ LEVELS = [
             "      *      *      ",
             "                    ",
             "     BBB    BBB     ",
-            "   x             x  ",
+            "   k             x  ",
             "=====  ======  =====",
             "#####  ######  #####",
         ],
@@ -224,7 +235,7 @@ LEVELS = [
             "                    ",
             "    BB        BB    ",
             " P                  ",
-            "===~~~~~~===~~~~~~==",
+            "===~~~~j~===~~~~j~==",
             "###wwwwww###wwwwww##",
         ],
         [
@@ -236,7 +247,7 @@ LEVELS = [
             "                    ",
             "   *    *    *    * ",
             "                    ",
-            "   BB   BB   BB     ",
+            "   BB  M  m  BB     ",
             "                    ",
             "==~~~~~~~~~~~~~~~~==",
             "##wwwwwwwwwwwwwwww##",
@@ -262,10 +273,10 @@ LEVELS = [
             "                    ",
             "  c        c        ",
             "                    ",
-            "              *     ",
-            "             BBB    ",
+            "              +     ",
+            "             ---    ",
             "                    ",
-            "         BBB        ",
+            "         ---        ",
             "    *               ",
             "     BBB            ",
             " P        s      b  ",
@@ -277,10 +288,10 @@ LEVELS = [
             "     c       c      ",
             "                    ",
             "                    ",
-            "  **          f     ",
-            " BBB                ",
+            "  +*          f     ",
+            " ---                ",
             "                    ",
-            "      BBB     **    ",
+            "      ---     **    ",
             "                    ",
             "   x       BB    x  ",
             "====================",
@@ -313,7 +324,7 @@ LEVELS = [
             "                    ",
             "   *    *    *    * ",
             "                    ",
-            " P   x B   x B   s  ",
+            " P   k B   x B   q  ",
             "====================",
             "####################",
         ],
@@ -328,7 +339,7 @@ LEVELS = [
             "                    ",
             "    BB    BB    BB  ",
             "                    ",
-            "==~~~~~~~~~~~~~~~~==",
+            "==~~~~~j~~~~~~~~~~==",
             "##wwwwwwwwwwwwwwww##",
         ],
         [
@@ -371,7 +382,7 @@ LEVELS = [
             "                    ",
             "   *      *      *  ",
             "                    ",
-            "   BB    BBB    BB  ",
+            "   BB M      m  BB  ",
             "                    ",
             "==                ==",
             "##                ##",
@@ -386,7 +397,7 @@ LEVELS = [
             "                 |  ",
             "      BBB     BBBBB ",
             "                    ",
-            " b  x         s     ",
+            " b  x         q     ",
             "=======~~~~~========",
             "#######wwwww########",
         ],
@@ -397,13 +408,13 @@ LEVELS = [
             "                    ",
             "  c                 ",
             "                    ",
-            "              *     ",
-            "        *    BBB    ",
-            "       BBB          ",
+            "              +     ",
+            "        *    ---    ",
+            "       ---          ",
             "                    ",
             "   BB           *   ",
             "                    ",
-            " P    x  B  x  B s  ",
+            " P    k  B  x  B q  ",
             "====================",
             "####################",
         ],
@@ -411,12 +422,12 @@ LEVELS = [
             "                    ",
             "   c         c      ",
             "                    ",
-            "      f             ",
+            "      g             ",
             "                    ",
             "             f      ",
             "    *     *     *   ",
             "                    ",
-            "    BB    BB    BB  ",
+            "    BB  M   m   BB  ",
             "                    ",
             "==                ==",
             "##                ##",
@@ -448,7 +459,7 @@ LEVELS = [
             "      *   *      *  ",
             "         BBB        ",
             "                    ",
-            " P   s     x     x  ",
+            " P   k     x     q  ",
             "=======  ====  =====",
             "#######  ####  #####",
         ],
@@ -460,19 +471,19 @@ LEVELS = [
             "                    ",
             "            f       ",
             "   *    *    *    * ",
-            "          f         ",
+            "                    ",
             "   BB   BB   BB     ",
             "                    ",
-            "==~~~~~~~~~~~~~~~~==",
+            "==~~~~~~~~~~j~~~~~==",
             "##wwwwwwwwwwwwwwww##",
         ],
         [
             "                    ",
             "                  F ",
             "                  | ",
-            "            *   BBBB",
+            "            +   BBBB",
             "                    ",
-            "           BBB      ",
+            "           ---      ",
             "      *             ",
             "      BBB           ",
             "                    ",
@@ -544,13 +555,39 @@ TITLE_STRIP = [
 ]
 
 TILE_CHARS = {"=": "ground_top", "#": "ground_fill", "B": "brick", "?": "bonus",
-              "~": "water_top", "w": "water_fill", "*": "star", "F": "flag_top", "|": "flag_pole"}
+              "~": "water_top", "w": "water_fill", "*": "star", "F": "flag_top", "|": "flag_pole",
+              "-": "half_brick", "+": "gem", "j": "water_top"}      # unter dem Fisch ist Wasser
 DECO_CHARS = {"T": "tree", "b": "bush", "c": "cloud", "h": "hill"}
 DECO_ORDER = ["tree", "bush", "cloud", "hill"]          # Nummern wie in game.asm
-ENEMY_CHARS = {"s": 1, "x": 2, "f": 3}
+# Figurentypen wie in game.asm
+SLIME, SPIKY, BAT, BEETLE, FROG, FISH, GHOST, PLATFORM = range(1, 9)
+ENEMY_CHARS = {"s": SLIME, "x": SPIKY, "f": BAT, "k": BEETLE, "q": FROG, "j": FISH, "g": GHOST}
+WALKERS = {SLIME, SPIKY, BEETLE, FROG}
 MAX_ENEMIES = 3
 COLS, ROWS = 20, 12
 SPRITE_H = 21
+PLATFORM_TILES = 3                                      # Breite des Bretts in Kacheln
+
+
+def tile_grid(lines):
+    """Kacheltypen eines Bildschirms (Nummern wie sprites.GAME_TILES)."""
+    types = {name: i for i, (name, _) in enumerate(sprites.GAME_TILES)}
+    return [[types[TILE_CHARS[ch]] if ch in TILE_CHARS else 0 for ch in line] for line in lines]
+
+
+def platforms(lines):
+    """Bewegliche Plattformen: Liste (Zeile, Startspalte, linke Grenze, rechte Grenze)."""
+    found = []
+    for row, line in enumerate(lines):
+        starts = [c for c, ch in enumerate(line) if ch == "M"]
+        ends = [c for c, ch in enumerate(line) if ch == "m"]
+        if len(starts) != len(ends) or len(starts) > 1:
+            raise SystemExit(f"Zeile {line!r}: zu jeder Plattform M gehoert genau eine Marke m (eine pro Zeile)")
+        for start, end in zip(starts, ends):
+            if max(start, end) + PLATFORM_TILES > COLS:
+                raise SystemExit(f"Zeile {line!r}: Plattform ragt rechts aus dem Bild")
+            found.append((row, start, min(start, end), max(start, end)))
+    return found
 
 
 def tile_sizes():
@@ -564,12 +601,14 @@ def tile_sizes():
 def compile_screen(number, lines, sizes):
     if len(lines) != ROWS or any(len(line) != COLS for line in lines):
         raise SystemExit(f"Bildschirm {number}: muss {COLS} x {ROWS} Zeichen gross sein")
-    types = {name: i for i, (name, _) in enumerate(sprites.GAME_TILES)}
     solid = {i for i, (_, flags) in enumerate(sprites.GAME_TILES) if flags & sprites.FL_SOLID}
-    grid = [[types[TILE_CHARS[ch]] if ch in TILE_CHARS else 0 for ch in line] for line in lines]
+    grid = tile_grid(lines)
 
     def is_solid(col, row):
         return 0 <= col < COLS and 0 <= row < ROWS and grid[row][col] in solid
+
+    def half(px):                                # x-Position in 2-Pixel-Schritten
+        return min(296, max(2, px)) // 2
 
     decos, enemies, start = [], [], None
     for row, line in enumerate(lines):
@@ -584,12 +623,18 @@ def compile_screen(number, lines, sizes):
             elif ch in ENEMY_CHARS:
                 kind = ENEMY_CHARS[ch]
                 left = right = col
-                if kind == 3:                    # Fledermaus: bis zu 4 Kacheln je Seite
+                if kind == BAT:                  # Fledermaus: bis zu 4 Kacheln je Seite
                     while left > max(0, col - 4) and not is_solid(left - 1, row):
                         left -= 1
                     while right < min(COLS - 1, col + 4) and not is_solid(right + 1, row):
                         right += 1
                     y = 8 + 16 * row
+                elif kind == GHOST:              # Geist: bleibt in seiner Spalte, schwebt 2 Kacheln tief
+                    y = 8 + 16 * row
+                elif kind == FISH:               # Fisch: taucht aus dieser Wasserkachel auf
+                    if sprites.GAME_TILES[grid[row + 1][col] if row + 1 < ROWS else 0][0] != "water_fill":
+                        raise SystemExit(f"Bildschirm {number}: Fisch bei {col},{row} braucht Wasser unter sich")
+                    y = 8 + 16 * row + 10
                 else:                            # Laeufer: so weit der Boden reicht
                     if not is_solid(col, row + 1):
                         raise SystemExit(f"Bildschirm {number}: Gegner bei {col},{row} hat keinen Boden")
@@ -598,14 +643,17 @@ def compile_screen(number, lines, sizes):
                     while right < COLS - 1 and not is_solid(right + 1, row) and is_solid(right + 1, row + 1):
                         right += 1
                     y = 8 + 16 * (row + 1) - SPRITE_H
-                clamp = lambda px: min(296, max(2, px)) // 2      # noqa: E731
-                enemies.append((kind, clamp(col * 16 - 4), y, clamp(left * 16 - 4), clamp(right * 16 - 4)))
+                enemies.append((kind, half(col * 16 - 4), y, half(left * 16 - 4), half(right * 16 - 4)))
             elif ch == "P":
                 start = (max(0, col * 16 - 4), 8 + 16 * (row + 1) - SPRITE_H)
-            elif ch not in TILE_CHARS and ch != " ":
+            elif ch not in TILE_CHARS and ch not in " Mm":
                 raise SystemExit(f"Bildschirm {number}: unbekanntes Zeichen {ch!r}")
+    for row, begin, left, right in platforms(lines):
+        # Oberkante des Bretts = Oberkante der Kachelzeile
+        y = 8 + 16 * row - sprites.PLATFORM_SURFACE
+        enemies.append((PLATFORM, begin * 8, y, left * 8, right * 8))
     if len(enemies) > MAX_ENEMIES:
-        raise SystemExit(f"Bildschirm {number}: hoechstens {MAX_ENEMIES} Gegner")
+        raise SystemExit(f"Bildschirm {number}: hoechstens {MAX_ENEMIES} Figuren/Plattformen")
     enemies += [(0, 0, 0, 0, 0)] * (MAX_ENEMIES - len(enemies))
     return grid, decos, enemies, start
 

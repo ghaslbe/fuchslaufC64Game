@@ -3,8 +3,10 @@
 jeden Bildschirm, ob der Ausgang (bzw. die Zielfahne) erreichbar ist.
 
 Gegner werden nicht beruecksichtigt - geprueft wird nur, ob die Spruenge
-ueberhaupt zu schaffen sind. Zusaetzlich meldet er Sterne und Bonusbloecke,
-an die der Fuchs nicht herankommt.
+ueberhaupt zu schaffen sind. Bewegliche Plattformen gelten vereinfacht als
+duenner Steg ueber ihre ganze Fahrstrecke (also: man erwischt sie immer).
+Zusaetzlich meldet er Sterne, Juwelen und Bonusbloecke, an die der Fuchs
+nicht herankommt.
 
 Aufruf: python3 check.py
 """
@@ -28,8 +30,11 @@ FLAGS = [flags for _, flags in sprites.GAME_TILES]
 
 class Screen:
     def __init__(self, lines, last):
-        self.grid = [[TYPES[levels.TILE_CHARS[ch]] if ch in levels.TILE_CHARS else 0 for ch in line]
-                     for line in lines]
+        self.grid = levels.tile_grid(lines)
+        for row, _, left, right in levels.platforms(lines):       # Fahrstrecke als duenner Steg
+            for col in range(left, right + levels.PLATFORM_TILES):
+                if self.grid[row][col] == 0:
+                    self.grid[row][col] = TYPES["half_brick"]
         self.last = last
 
     def tile(self, x, y):
@@ -39,7 +44,10 @@ class Screen:
         return self.grid[y >> 4][x >> 4], (x >> 4, y >> 4)
 
     def solid(self, x, y):
-        return FLAGS[self.tile(x, y)[0]] & sprites.FL_SOLID
+        flags = FLAGS[self.tile(x, y)[0]]
+        if flags & sprites.FL_HALF and not y & 8:      # halber Stein: nur die obere Haelfte ist fest
+            return 0
+        return flags & sprites.FL_SOLID
 
     def column(self, x, py):
         return self.solid(x, py + BOX_TOP + 1) or self.solid(x, py + 12) or self.solid(x, py + BOX_H - 1)
@@ -88,7 +96,7 @@ def step(screen, st, direction, jump, touched):
             else:
                 for dx in (12, FEET_L, FEET_R):
                     kind, where = screen.tile(px + dx, ny + BOX_TOP)
-                    if FLAGS[kind] & sprites.FL_SOLID:
+                    if screen.solid(px + dx, ny + BOX_TOP):
                         vy = 0
                         if kind == TYPES["bonus"]:
                             touched.add(where)
@@ -197,8 +205,8 @@ def main():
             notes = []
             for r, line in enumerate(lines):
                 for c, ch in enumerate(line):
-                    if ch in "*?" and (c, r) not in touched:
-                        notes.append(f"{'Stern' if ch == '*' else 'Bonus'} bei {c},{r} unerreichbar")
+                    if ch in "*?+" and (c, r) not in touched:
+                        notes.append(f"{ {'*': 'Stern', '?': 'Bonus', '+': 'Juwel'}[ch] } bei {c},{r} unerreichbar")
             print(f"Level {number}.{i + 1}: {'ok' if ok else 'NICHT SCHAFFBAR'}"
                   + (f"  ({'; '.join(notes)})" if notes else ""))
             if not ok:

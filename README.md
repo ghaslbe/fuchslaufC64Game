@@ -1,7 +1,7 @@
 # Fuchslauf – ein Jump'n'Run für den Commodore 64
 
-Ein kleiner Fuchs läuft und springt durch 11 Level, sammelt Sterne, stößt Bonusblöcke an
-und weicht Schleim, Stachler und Fledermaus aus. Geschrieben in 6502-Assembler, läuft auf
+Ein kleiner Fuchs läuft und springt durch 11 Level, sammelt Sterne und Juwelen, stößt
+Bonusblöcke an, fährt auf beweglichen Plattformen und weicht sieben Arten von Gegnern aus. Geschrieben in 6502-Assembler, läuft auf
 einem echten C64 (PAL) und im Emulator.
 
 ![Startseite](docs/titel.png)
@@ -37,11 +37,15 @@ Kurz tippen ergibt einen kleinen Sprung, halten einen hohen.
 ## Spielregeln
 
 - Jedes Level besteht aus drei Bildschirmen und endet an der Zielfahne.
-- Auf **Schleim** und **Fledermaus** kann man draufspringen, der **Stachler** tut immer weh.
+- Auf **Schleim**, **Käfer**, **Frosch** und **Fledermaus** kann man draufspringen.
+  **Stachler**, **Geist** und der aus dem Wasser springende **Fisch** tun immer weh.
 - Wasser, Löcher und Gegner kosten ein Leben. Nach drei verlorenen Leben geht es zurück
   zur Startseite.
 - Sterne gibt es im Sprung einzusammeln und aus Bonusblöcken (von unten anstoßen).
+- **Juwelen** liegen an schwer erreichbaren Stellen und zählen fünf Sterne.
 - Alle 10 Sterne gibt es ein Extraleben, höchstens 9.
+- **Bewegliche Plattformen** tragen den Fuchs über breite Lücken; **halbe Steine** sind
+  dünne Stege, unter denen mehr Platz zum Springen bleibt.
 
 ## Technik
 
@@ -62,8 +66,9 @@ gebracht:
 
 - **Bilder: Flux.** Die Vorlagen für Fuchs, Schleim, Fledermaus, Baum, Busch und Wolke
   liegen in `sprites/ai/raw/`; `sprites/convert.py` rechnet sie auf Sprite- bzw. Zeichengröße
-  und die C64-Farbpalette herunter. Der Stachler und die kleinen Kacheln (Ziegel, Boden,
-  Wasser, Sterne, Fahne) sind von Hand in C64-Auflösung gezeichnet.
+  und die C64-Farbpalette herunter. Auch Käfer, Frosch und Geist kommen von dort. Stachler,
+  Fisch, Plattform und die kleinen Kacheln (Ziegel, Boden, Wasser, Sterne, Juwel, Fahne)
+  sind von Hand in C64-Auflösung gezeichnet.
 - **Musik: Stable Audio.** Ein fertiger Audio-Clip passt nicht in 64 KB. Deshalb „hört"
   `music/transcribe.py` den Clip ab – Tempo, Melodie, Bass, Akkorde – und schreibt daraus
   Noten für den SID-Chip.
@@ -101,7 +106,8 @@ Legende steht oben in der Datei. Nach einer Änderung:
     python3 levels/check.py    # sind alle Bildschirme noch schaffbar?
     ./build.sh
 
-Der Prüfer berücksichtigt keine Gegner – ob eine Stelle fair ist, zeigt erst das Spielen.
+Der Prüfer berücksichtigt keine Gegner und nimmt an, dass man bewegliche Plattformen immer
+erwischt – ob eine Stelle fair ist, zeigt erst das Spielen.
 
 ### Neue Vorlagen
 
