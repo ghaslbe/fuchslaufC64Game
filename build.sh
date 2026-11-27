@@ -10,4 +10,6 @@ acme -f cbm -o game.prg game.asm
 # Diskettenabbild zum Herunterladen (fuer Emulatoren und echte Laufwerke)
 rm -f fuchslauf.d64
 c1541 -format "fuchslauf,fl" d64 fuchslauf.d64 -write game.prg fuchslauf >/dev/null
+# Kopien fuer die Webseite (docs/ wird als GitHub Pages ausgeliefert)
+cp game.prg fuchslauf.d64 docs/
 echo "fertig: game.prg und fuchslauf.d64  (starten mit: x64sc game.prg)"

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuchslauf – Jump'n'Run für den C64</title>
+<meta name="description" content="Fuchslauf: ein Jump'n'Run für den Commodore 64, direkt im Browser spielbar.">
+<style>
+  :root {
+    --blau: #2e2c9b;        /* C64-Rahmen */
+    --hellblau: #706deb;    /* C64-Himmel */
+    --weiss: #ffffff;
+    --gelb: #edf171;
+    --dunkel: #1b1a5e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--blau);
+    color: var(--weiss);
+    font-family: "Courier New", ui-monospace, monospace;
+    line-height: 1.5;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 {
+    margin: 0 0 4px;
+    font-size: clamp(2rem, 7vw, 3.4rem);
+    letter-spacing: 0.12em;
+    color: var(--gelb);
+    text-shadow: 3px 3px 0 #000;
+  }
+  .unterzeile { margin: 0 0 20px; color: #c9c8ff; }
+  h2 { margin: 32px 0 8px; font-size: 1.15rem; color: var(--gelb); }
+  /* Spielfeld */
+  .spiel {
+    width: 100%;
+    aspect-ratio: 384 / 272;      /* Bildformat des C64 samt Rahmen */
+    background: #000;
+    border: 6px solid var(--hellblau);
+    box-shadow: 0 0 0 4px #000;
+  }
+  #game { width: 100%; height: 100%; }
+  table { border-collapse: collapse; width: 100%; max-width: 560px; }
+  th, td { text-align: left; padding: 4px 12px 4px 0; vertical-align: top; }
+  th { color: #c9c8ff; font-weight: normal; }
+  kbd {
+    display: inline-block;
+    padding: 0 6px;
+    border: 2px solid var(--weiss);
+    border-radius: 4px;
+    background: var(--dunkel);
+    font-family: inherit;
+  }
+  ul { padding-left: 1.2em; margin: 0; }
+  a { color: var(--gelb); }
+  .knopf {
+    display: inline-block;
+    margin: 4px 12px 4px 0;
+    padding: 8px 14px;
+    border: 3px solid var(--gelb);
+    color: var(--gelb);
+    text-decoration: none;
+    font-weight: bold;
+  }
+  .knopf:hover, .knopf:focus { background: var(--gelb); color: var(--blau); }
+  footer { margin-top: 40px; font-size: 0.9rem; color: #c9c8ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FUCHSLAUF</h1>
+  <p class="unterzeile">Ein Jump'n'Run für den Commodore 64 – hier direkt im Browser spielbar.</p>
+
+  <div class="spiel"><div id="game"></div></div>
+
+  <h2>Steuerung</h2>
+  <table>
+    <tr><th>laufen</th><td><kbd>←</kbd> <kbd>→</kbd></td></tr>
+    <tr><th>springen</th><td><kbd>↑</kbd> oder <kbd>X</kbd> – kurz tippen: kleiner Sprung, halten: hoher Sprung</td></tr>
+    <tr><th>Gamepad / Handy</th><td>Steuerkreuz und eine Taste; auf dem Handy erscheinen Tasten auf dem Bildschirm</td></tr>
+  </table>
+  <p>Erst auf den Startknopf im Spielfeld klicken. Das Laden dauert ein paar Sekunden;
+     auf der Startseite des Spiels dann einmal springen.</p>
+
+  <h2>Spielregeln</h2>
+  <ul>
+    <li>10 Level, jedes endet an der Zielfahne.</li>
+    <li>Auf Schleim und Fledermaus kann man draufspringen – der Stachler tut immer weh.</li>
+    <li>Wasser, Löcher und Gegner kosten ein Leben. Nach drei Leben geht es zurück zur Startseite.</li>
+    <li>Sterne im Sprung einsammeln, Bonusblöcke von unten anstoßen.</li>
+  </ul>
+
+  <h2>Herunterladen</h2>
+  <p>
+    <a class="knopf" href="fuchslauf.d64" download>fuchslauf.d64</a>
+    <a class="knopf" href="game.prg" download>game.prg</a>
+  </p>
+  <p>Für den echten C64 oder einen Emulator wie VICE: Diskette einlegen, <kbd>LOAD"*",8</kbd> und <kbd>RUN</kbd>.</p>
+
+  <footer>
+    Quelltext und Werkzeuge: <a href="https://github.com/ghaslbe/fuchslaufC64Game">github.com/ghaslbe/fuchslaufC64Game</a><br>
+    Der Emulator im Browser ist <a href="https://emulatorjs.org/">EmulatorJS</a> mit dem VICE-Kern und wird von dessen Server geladen.
+  </footer>
+</main>
+
+<script>
+  // EmulatorJS: C64-Kern (VICE), startet das Programm aus diesem Ordner (die Diskette wuerde im echten Laufwerkstempo laden)
+  EJS_player = '#game';
+  EJS_core = 'c64';
+  EJS_gameUrl = 'game.prg';
+  EJS_gameName = 'Fuchslauf';
+  EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+  EJS_color = '#706deb';
+  EJS_volume = 0.6;
+</script>
+<script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
+</body>
+</html>

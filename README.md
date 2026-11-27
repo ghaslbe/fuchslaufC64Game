@@ -10,6 +10,11 @@ einem echten C64 (PAL) und im Emulator.
 |---|---|---|
 | ![Level 1](docs/level1.png) | ![Level 5](docs/level5.png) | ![Level 9](docs/level9.png) |
 
+## Im Browser spielen
+
+**https://ghaslbe.github.io/fuchslaufC64Game/** – läuft direkt im Browser, ohne Installation
+(Pfeiltasten zum Laufen, `↑` oder `X` zum Springen).
+
 ## Herunterladen und spielen
 
 - **[fuchslauf.d64](fuchslauf.d64)** – Diskettenabbild, für Emulatoren und echte Laufwerke.
@@ -85,6 +90,7 @@ Erzeugt `game.prg` und `fuchslauf.d64`. Benötigt werden:
 | `music/transcribe.py` | übersetzt den Musik-Clip in Noten und Akkorde |
 | `music/raw/` | Musik-Clips samt Prompt und Seed |
 | `test/` | Autopilot-Testläufe mit Emulator-Bildschirmfotos |
+| `docs/` | Webseite mit eingebettetem Emulator ([EmulatorJS](https://emulatorjs.org/), VICE-Kern) und Screenshots |
 
 ### Level ändern
 
