@@ -481,11 +481,56 @@ LEVELS = [
             "#########www########",
         ],
     ],
+    # ------------------------------------------------------------ Level 11
+    [
+        [
+            "                    ",
+            "   c         c      ",
+            "                    ",
+            "                *   ",
+            "                BB  ",
+            "         ?          ",
+            "              BB    ",
+            "     *              ",
+            "           BB       ",
+            " P         x    sT  ",
+            "===    =====   =====",
+            "###    #####   #####",
+        ],
+        [
+            "                    ",
+            "     c      c       ",
+            "                    ",
+            "                    ",
+            "                    ",
+            "                    ",
+            "        *   *       ",
+            "   *            *   ",
+            "    BB   BB   BB    ",
+            "      f      f      ",
+            "==              ====",
+            "##              ####",
+        ],
+        [
+            "                    ",
+            "    c        c      ",
+            "                    ",
+            "                 F  ",
+            "                 |  ",
+            "               **   ",
+            "                BBBB",
+            "                BBBB",
+            "            BB  BBBB",
+            " b    s  x          ",
+            "====================",
+            "####################",
+        ],
+    ],
 ]
 
 # Himmelsfarbe und Textfarbe pro Level (C64-Farbnummern):
 # 14 hellblau = Tag, 3 tuerkis = Morgen, 10 rosa = Abend, 15 hellgrau = Nebel, 11 dunkelgrau = Nacht
-SKY = [(14, 1), (14, 1), (14, 1), (3, 0), (3, 0), (10, 0), (10, 0), (15, 0), (11, 1), (11, 1)]
+SKY = [(14, 1), (14, 1), (14, 1), (3, 0), (3, 0), (10, 0), (10, 0), (15, 0), (11, 1), (11, 1), (10, 0)]
 
 # Landschaft, die auf der Startseite durchs Bild zieht: 40 Kacheln breit, 6 hoch,
 # laeuft endlos im Kreis. Gleiche Zeichen wie in den Leveln (ohne Figuren).

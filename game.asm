@@ -703,9 +703,9 @@ check_tiles
         lda #TT_EMPTY
         sta (mapptr), y
         jsr draw_tile
-        jsr add_star
         ldx #SFX_STAR
         jsr sfx
+        jsr add_star        ; erst der Stern-, dann (falls faellig) das Extra-Leben-Signal
 +       lda flags_tmp
         and #FL_GOAL
         beq +
@@ -730,17 +730,25 @@ add_star
         inc star_ones
         lda star_ones
         cmp #10
-        bcc +
+        bcc .show
         lda #0
         sta star_ones
         inc star_tens
         lda star_tens
         cmp #10
-        bcc +
+        bcc .extra          ; 10, 20, 30 ... Sterne: gab es gerade ein Extra-Leben?
         lda #9
         sta star_tens
-        sta star_ones
-+       jmp draw_status
+        sta star_ones       ; bei 99 Sternen bleibt es
+.show   jmp draw_status
+; je 10 Sterne ein Extra-Leben, hoechstens 9 (die Statuszeile zeigt eine Ziffer)
+.extra  lda lives
+        cmp #9
+        bcs .show
+        inc lives
+        ldx #SFX_EXTRA
+        jsr sfx             ; klingt auf der Akkordstimme, die Musik pausiert dort
+        jmp .show
 
 ; ============================================================================
 !zone enemies
@@ -1394,6 +1402,7 @@ SFX_BONUS = 2
 SFX_STOMP = 3
 SFX_DIE = 4
 SFX_WIN = 5
+SFX_EXTRA = 6                   ; Extra-Leben fuer je 10 Sterne
 
 ; Effekt X starten (ersetzt einen laufenden)
 sfx
@@ -1436,8 +1445,8 @@ sfx_tick
         inc sfx_ptr + 1
 ++      rts
 
-sfx_tab_lo !byte <sfx_jump, <sfx_star, <sfx_bonus, <sfx_stomp, <sfx_die, <sfx_win
-sfx_tab_hi !byte >sfx_jump, >sfx_star, >sfx_bonus, >sfx_stomp, >sfx_die, >sfx_win
+sfx_tab_lo !byte <sfx_jump, <sfx_star, <sfx_bonus, <sfx_stomp, <sfx_die, <sfx_win, <sfx_extra
+sfx_tab_hi !byte >sfx_jump, >sfx_star, >sfx_bonus, >sfx_stomp, >sfx_die, >sfx_win, >sfx_extra
 
 sfx_jump        ; schneller Aufwaerts-Bogen
         !byte $41, $0c, $41, $10, $41, $14, $41, $19, $41, $1f, $41, $26, $41, $2e, $41, $37, $41, $41, 0
@@ -1459,6 +1468,10 @@ sfx_win         ; Fanfare
         !byte $41, $34, $41, $34, $41, $34, $41, $34, $41, $45, $41, $45, $41, $45, $41, $45
         !byte $41, $34, $41, $34, $41, $34
         !byte $41, $45, $41, $45, $41, $45, $41, $45, $41, $45, $41, $45, $41, $45, $41, $45, $41, $45, $41, $45, 0
+sfx_extra       ; Extra-Leben: Rausch-Anschlag, dann zitternd aufsteigender Jubel
+        !byte $81, $90, $81, $70
+        !byte $21, $14, $21, $20, $21, $18, $21, $2a, $21, $22, $21, $38
+        !byte $21, $2c, $21, $48, $21, $36, $21, $60, $21, $48, $21, $80, 0
 
 ; ============================================================================
 ; Startseite und Endseite

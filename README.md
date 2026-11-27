@@ -1,6 +1,6 @@
 # Fuchslauf – ein Jump'n'Run für den Commodore 64
 
-Ein kleiner Fuchs läuft und springt durch 10 Level, sammelt Sterne, stößt Bonusblöcke an
+Ein kleiner Fuchs läuft und springt durch 11 Level, sammelt Sterne, stößt Bonusblöcke an
 und weicht Schleim, Stachler und Fledermaus aus. Geschrieben in 6502-Assembler, läuft auf
 einem echten C64 (PAL) und im Emulator.
 
@@ -41,6 +41,7 @@ Kurz tippen ergibt einen kleinen Sprung, halten einen hohen.
 - Wasser, Löcher und Gegner kosten ein Leben. Nach drei verlorenen Leben geht es zurück
   zur Startseite.
 - Sterne gibt es im Sprung einzusammeln und aus Bonusblöcken (von unten anstoßen).
+- Alle 10 Sterne gibt es ein Extraleben, höchstens 9.
 
 ## Technik
 
