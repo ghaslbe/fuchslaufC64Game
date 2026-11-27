@@ -7,4 +7,7 @@ python3 levels/levels.py
 # Musik nur neu uebersetzen, wenn music.inc fehlt (dauert ein paar Sekunden):
 [ -f music/music.inc ] || python3 music/transcribe.py
 acme -f cbm -o game.prg game.asm
-echo "fertig: game.prg  (starten mit: x64sc game.prg)"
+# Diskettenabbild zum Herunterladen (fuer Emulatoren und echte Laufwerke)
+rm -f fuchslauf.d64
+c1541 -format "fuchslauf,fl" d64 fuchslauf.d64 -write game.prg fuchslauf >/dev/null
+echo "fertig: game.prg und fuchslauf.d64  (starten mit: x64sc game.prg)"

@@ -1,33 +1,104 @@
-# Fuchslauf
+# Fuchslauf – ein Jump'n'Run für den Commodore 64
 
-Ein Jump'n'Run für den Commodore 64: ein Fuchs läuft und springt durch 10 Level,
-sammelt Sterne und weicht Schleim, Stachler und Fledermaus aus.
+Ein kleiner Fuchs läuft und springt durch 10 Level, sammelt Sterne, stößt Bonusblöcke an
+und weicht Schleim, Stachler und Fledermaus aus. Geschrieben in 6502-Assembler, läuft auf
+einem echten C64 (PAL) und im Emulator.
 
-## Spielen
+![Startseite](docs/titel.png)
 
-    x64sc game.prg
+| Level 1 | Level 5 | Level 9 |
+|---|---|---|
+| ![Level 1](docs/level1.png) | ![Level 5](docs/level5.png) | ![Level 9](docs/level9.png) |
 
-Steuerung: `A` / `D` laufen, `W` oder Leertaste springen – oder Joystick in Port 2.
+## Herunterladen und spielen
 
-## Bauen
+- **[fuchslauf.d64](fuchslauf.d64)** – Diskettenabbild, für Emulatoren und echte Laufwerke.
+  Im Emulator einlegen, dann `LOAD"*",8` und `RUN`.
+- **[game.prg](game.prg)** – das Programm allein, zum direkten Starten im Emulator.
+
+Mit dem Emulator [VICE](https://vice-emu.sourceforge.io/):
+
+    x64sc fuchslauf.d64
+
+## Steuerung
+
+| | Tastatur | Joystick (Port 2) |
+|---|---|---|
+| laufen | `A` / `D` | links / rechts |
+| springen | `W` oder Leertaste | Feuer oder hoch |
+
+Kurz tippen ergibt einen kleinen Sprung, halten einen hohen.
+
+## Spielregeln
+
+- Jedes Level besteht aus drei Bildschirmen und endet an der Zielfahne.
+- Auf **Schleim** und **Fledermaus** kann man draufspringen, der **Stachler** tut immer weh.
+- Wasser, Löcher und Gegner kosten ein Leben. Nach drei verlorenen Leben geht es zurück
+  zur Startseite.
+- Sterne gibt es im Sprung einzusammeln und aus Bonusblöcken (von unten anstoßen).
+
+## Technik
+
+- **Figuren** bestehen aus je zwei übereinanderliegenden Sprites: einem hochaufgelösten für
+  Kontur und Schatten (24 × 21 Pixel) und einem Multicolor-Sprite für die Farben.
+- **Level** sind aus Multicolor-Zeichen gebaut; Sterne und Wasser werden animiert, indem
+  das Spiel die Zeichendaten austauscht.
+- **Musik** nutzt alle drei SID-Stimmen: Melodie mit Vibrato und wandernder Pulsbreite,
+  Bass mit Schlagzeug, Akkorde als schnelles Arpeggio. Soundeffekte leihen sich kurz die
+  Akkord-Stimme.
+- **Startseite**: Der Titel steht fest, darunter scrollt eine Landschaft pixelweise durchs
+  Bild (geteilter Bildschirm).
+
+### Woher Grafik und Musik kommen
+
+Die Vorlagen stammen von lokal laufenden KI-Modellen und werden von Skripten auf C64-Format
+gebracht:
+
+- **Bilder: Flux.** Die Vorlagen für Fuchs, Schleim, Fledermaus, Baum, Busch und Wolke
+  liegen in `sprites/ai/raw/`; `sprites/convert.py` rechnet sie auf Sprite- bzw. Zeichengröße
+  und die C64-Farbpalette herunter. Der Stachler und die kleinen Kacheln (Ziegel, Boden,
+  Wasser, Sterne, Fahne) sind von Hand in C64-Auflösung gezeichnet.
+- **Musik: Stable Audio.** Ein fertiger Audio-Clip passt nicht in 64 KB. Deshalb „hört"
+  `music/transcribe.py` den Clip ab – Tempo, Melodie, Bass, Akkorde – und schreibt daraus
+  Noten für den SID-Chip.
+
+## Selbst bauen
 
     ./build.sh
 
-Braucht `acme`, Python 3 mit Pillow, numpy und scipy. Zum Spielen den Emulator VICE (`x64sc`).
+Erzeugt `game.prg` und `fuchslauf.d64`. Benötigt werden:
+
+- [acme](https://sourceforge.net/projects/acme-crossass/) (Assembler)
+- Python 3 mit Pillow, numpy und scipy
+- `c1541` aus VICE (für das Diskettenabbild)
 
 ## Aufbau
 
 | Ordner / Datei | Inhalt |
 |---|---|
-| `game.asm` | das Spiel (6502-Assembler für acme) |
+| `game.asm` | das Spiel |
 | `sprites/sprites.py` | Grafik-Generator: Figuren und Kacheln, erzeugt Sprite- und Zeichensatzdaten |
-| `sprites/convert.py` | rechnet KI-Vorlagen auf C64-Format herunter |
-| `sprites/ai/raw/` | Vorlagen aus der Bild-KI (nicht reproduzierbar, deshalb eingecheckt) |
+| `sprites/convert.py` | rechnet die Bildvorlagen auf C64-Format herunter |
+| `sprites/ai/raw/` | Bildvorlagen samt verwendetem Prompt |
 | `levels/levels.py` | Level und Titel-Landschaft als Textbilder, Level-Compiler |
-| `levels/check.py` | prüft anhand der Sprungphysik, ob jeder Bildschirm schaffbar ist |
-| `music/transcribe.py` | übersetzt einen Musik-Clip in SID-Noten und Akkorde |
-| `music/raw/` | Clips aus der Sound-KI |
+| `levels/check.py` | rechnet die Sprungphysik nach und prüft, ob jeder Bildschirm schaffbar ist |
+| `music/transcribe.py` | übersetzt den Musik-Clip in Noten und Akkorde |
+| `music/raw/` | Musik-Clips samt Prompt und Seed |
 | `test/` | Autopilot-Testläufe mit Emulator-Bildschirmfotos |
 
-Die Skripte `sprites/aigen.py` und `music/musicgen.py` holen neue Vorlagen von den
-lokalen KI-Servern im Heimnetz; zum Bauen werden sie nicht gebraucht.
+### Level ändern
+
+Die Level stehen als Textbilder in `levels/levels.py`, ein Buchstabe pro Kachel; die
+Legende steht oben in der Datei. Nach einer Änderung:
+
+    python3 levels/check.py    # sind alle Bildschirme noch schaffbar?
+    ./build.sh
+
+Der Prüfer berücksichtigt keine Gegner – ob eine Stelle fair ist, zeigt erst das Spielen.
+
+### Neue Vorlagen
+
+`sprites/aigen.py` und `music/musicgen.py` holen neue Bilder bzw. Clips von KI-Servern im
+eigenen Heimnetz. Die Adressen stehen oben in den Skripten und lassen sich über die
+Umgebungsvariablen `BILD_KI` und `SOUND_KI` ändern. Zum Bauen werden die Skripte nicht
+gebraucht.
