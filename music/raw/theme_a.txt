@@ -1,0 +1,2 @@
+seed 1 model medium seconds 24.0
+cheerful 8-bit chiptune platformer theme, Commodore 64 SID, single square wave lead melody with simple bass line, catchy, clear notes, steady 120 bpm, no drums, no reverb

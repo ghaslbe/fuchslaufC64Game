@@ -1,0 +1,18 @@
+# Von den Skripten erzeugte Zwischendateien (entstehen bei ./build.sh neu)
+sprites/sprites.bin
+sprites/chars.bin
+sprites/sprites.inc
+sprites/tiles.inc
+levels/levels.inc
+levels/title.inc
+music/music.inc
+music/preview.wav
+
+# Testlaeufe
+test/shot_*.png
+test/sheet.png
+test/auto.prg
+test/sound.wav
+
+__pycache__/
+.DS_Store
